@@ -3,6 +3,11 @@ import { useNavigate } from "react-router-dom";
 import Header from "../components/Header";
 import { classifyDisputeType, type DisputeType } from "../../prompts";
 import { useApp } from "../state/AppContext";
+import {
+  createLetterPdf,
+  createLetterPdfFile,
+  extractSubject,
+} from "../lib/letterPdf";
 
 /* ------------------------------------------------------------------ */
 /*  Helpers                                                           */
@@ -31,56 +36,6 @@ function pdfFileName(disputeType: DisputeType): string {
   return `${LETTER_TITLES[disputeType]}.pdf`;
 }
 
-/** Extract the Subject line from the letter text, if present. */
-function extractSubject(letter: string): string {
-  const match = letter.match(/^Subject:\s*(.+)$/m);
-  return match ? match[1].trim() : "Formal Dispute Letter";
-}
-
-/* ------------------------------------------------------------------ */
-/*  PDF generation (jsPDF, selectable text, A4, 20mm margins)         */
-/* ------------------------------------------------------------------ */
-
-async function generatePdf(
-  letterText: string,
-  disputeType: DisputeType,
-): Promise<File> {
-  const { jsPDF } = await import("jspdf");
-  const doc = new jsPDF({ unit: "mm", format: "a4" });
-  const margin = 20;
-  const pageW = doc.internal.pageSize.getWidth();
-  const pageH = doc.internal.pageSize.getHeight();
-  const maxW = pageW - margin * 2;
-
-  doc.setFont("helvetica", "normal");
-
-  // Title
-  const subject = extractSubject(letterText);
-  doc.setFontSize(16);
-  doc.setFont("helvetica", "bold");
-  doc.text(subject, margin, margin + 6);
-
-  // Body
-  doc.setFontSize(11);
-  doc.setFont("helvetica", "normal");
-  const lines = doc.splitTextToSize(letterText, maxW) as string[];
-  let y = margin + 16;
-
-  for (const line of lines) {
-    if (y + 6 > pageH - margin) {
-      doc.addPage();
-      y = margin;
-    }
-    doc.text(line, margin, y);
-    y += 5.5;
-  }
-
-  const blob = doc.output("blob");
-  return new File([blob], pdfFileName(disputeType), {
-    type: "application/pdf",
-  });
-}
-
 /* ------------------------------------------------------------------ */
 /*  Share helpers                                                     */
 /* ------------------------------------------------------------------ */
@@ -93,7 +48,7 @@ async function downloadPdfFile(file: File) {
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function canShareFiles(): boolean {
@@ -163,7 +118,10 @@ export default function ScreenLetter() {
     if (!letterText) return;
     if (!confirmBlanks()) return;
     try {
-      const file = await generatePdf(letterText, resolvedDispute);
+      const file = await createLetterPdfFile(
+        letterText,
+        pdfFileName(resolvedDispute),
+      );
       await downloadPdfFile(file);
       triggerToast("PDF downloaded.");
     } catch {
@@ -176,7 +134,10 @@ export default function ScreenLetter() {
     if (!confirmBlanks()) return;
 
     try {
-      const file = await generatePdf(letterText, resolvedDispute);
+      const file = await createLetterPdfFile(
+        letterText,
+        pdfFileName(resolvedDispute),
+      );
 
       if (canShareFiles()) {
         await navigator.share({ files: [file] });
@@ -203,7 +164,10 @@ export default function ScreenLetter() {
     if (!confirmBlanks()) return;
 
     try {
-      const file = await generatePdf(letterText, resolvedDispute);
+      const file = await createLetterPdfFile(
+        letterText,
+        pdfFileName(resolvedDispute),
+      );
 
       if (canShareFiles()) {
         await navigator.share({ files: [file] });
@@ -239,10 +203,23 @@ export default function ScreenLetter() {
     triggerToast("Copied.");
   };
 
-  const handlePrint = () => {
+  const handlePrint = async () => {
     if (!letterText) return;
     if (!confirmBlanks()) return;
-    window.print();
+
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) {
+      triggerToast("Could not open print preview.");
+      return;
+    }
+
+    try {
+      const pdf = await createLetterPdf(letterText);
+      await pdf.print(printWindow);
+    } catch {
+      printWindow.close();
+      triggerToast("Could not print PDF.");
+    }
   };
 
   const handleStartOver = () => {
