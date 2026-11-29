@@ -1,127 +1,132 @@
-# Letterlock
+# Letterlock 🔒✉️
 
-Letterlock is a Chrome web app that helps users write firm, well‑structured letters for sensitive personal disputes (e.g., withheld rental deposits, denied insurance claims, medical bill appeals) while keeping private details off the cloud.
+> **#BuildHybridAI 2026 Hackathon Project Submission**  
+> An open-source web application showcasing hybrid AI inference with **Firebase AI Logic**, **Chrome Gemini Nano**, and **Google AI Cloud Models** protected by **Firebase App Check**.
 
-## Overview
-The user pastes their story with real names and numbers. On‑device detection replaces private details with placeholders. After review, only the placeholder‑filled text is sent to a cloud model to draft the letter. The placeholders are then restored on the device, preserving privacy.
+[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Firebase AI Logic](https://img.shields.io/badge/Firebase-AI%20Logic-orange.svg)](https://firebase.google.com/docs/ai)
+[![Platform](https://img.shields.io/badge/Platform-Web%20%28Chrome%20Gemini%20Nano%29-yellow.svg)](https://developer.chrome.com/docs/ai/built-in)
 
-## Goals
-1. **Privacy first** – No private details are ever sent to the cloud.
-2. **Automatic redaction** – Detect at least 90 % of sensitive values automatically.
-3. **Fast end‑to‑end flow** – From story to draft in under 3 minutes.
-4. **Transparency** – Show clearly which steps run on‑device vs. in the cloud.
+---
 
-## Core User Flow
-1. Open Letterlock in Chrome.
-2. Paste story and select dispute type.
-3. On‑device model (Gemini Nano 4) + rule‑based check replace private data with placeholders.
-4. Review screen shows exact text that will be sent; user can add/remove redactions.
-5. Approved placeholder text is sent to a cloud model to draft the letter.
-6. Returned letter is verified to contain all placeholders, then real details are restored on the device.
-7. User copies the final letter.
+## 🔗 Quick Links
+- **Demo Video (YouTube):** *[Add your YouTube Demo Link Here]*
+- **Live Demo:** *[Add your Hosted Demo Link Here]*
+- **Devpost Submission:** [Google Firebase #BuildHybridAI Hackathon](https://firebasehybridaihackathon.devpost.com/)
 
-## Features
-- **On‑device private detail detection** using Gemini Nano 4 and rule‑based checks.
-- **Editable review screen** for manual redaction adjustments.
-- **Cloud drafting** with placeholder‑preserving prompts.
-- **Automatic restoration** of real details after drafting.
-- **Privacy badges** indicating which steps ran locally or remotely.
+---
 
-## Repository
-The source code is open‑source and includes a license file. See the `README.md` for contribution guidelines.
+## 💡 Overview & Problem Statement
+Drafting dispute letters (such as withheld rental deposits, unfair medical bills, or insurance claim appeals) requires users to share sensitive personal details—names, dates, financial amounts, addresses, and ID numbers. Sending these unencrypted details directly into large remote cloud models creates serious privacy and data security concerns.
 
-## Local setup
+**Letterlock** solves this dilemma using a **Hybrid AI Architecture**:
+1. **Local Privacy Boundary:** On-device AI (Gemini Nano via Chrome built-in AI) and rule-based detectors find and replace private identifiers with synthetic placeholders (e.g., `{{PERSON_1}}`, `{{AMOUNT_1}}`).
+2. **User Transparency & Control:** A human-in-the-loop review interface lets users inspect the redacted payload before a single byte leaves the machine.
+3. **Cloud Drafting:** The sanitized prompt is sent to Google Gemini Flash Lite through **Firebase AI Logic** to generate a firm, structured legal dispute letter.
+4. **Local Re-hydration:** The returned draft is verified and real sensitive details are restored locally on the user's device. No raw personal data ever touches the cloud.
 
-### 1. Install dependencies
+---
 
-Node.js and pnpm are required.
+## 🏗️ Architecture & Firebase Integration
 
-```powershell
-cd frontend
+```mermaid
+flowchart LR
+    A[User Intake Story] --> B[On-Device Redaction\nGemini Nano 4 + Rules]
+    B --> C[Human Review Screen\nConfirm Placeholders]
+    C -->|Sanitized Text Only| D[Firebase AI Logic SDK\nInferenceMode: PREFER_IN_CLOUD]
+    D --> E[Gemini Flash Lite Cloud]
+    E -->|Draft with Placeholders| F[Local Restoration\nReplace Tokens]
+    F --> G[Final Dispute Letter + PDF]
+```
+
+### Core Technologies
+- **Firebase AI Logic Hybrid SDK (`firebase/ai`):**
+  - **On-Device Inference:** Configured with `InferenceMode.ONLY_ON_DEVICE` accessing Chrome's `window.ai` / `LanguageModel` for Gemini Nano.
+  - **Cloud Inference:** Configured with `InferenceMode.PREFER_IN_CLOUD` invoking `gemini-3.5-flash-lite` for complex contextual drafting.
+- **Firebase App Check (`firebase/app-check`):**
+  - Secures cloud inference calls against unauthorized traffic and abuse.
+  - Supports debug tokens during development and reCAPTCHA v3 in production.
+- **Modern Web Stack:** Built with React 18, TypeScript, Tailwind CSS, Vite, and PDFMake.
+
+---
+
+## 📋 Evaluation & Judging Guide
+
+To test Letterlock with on-device AI enabled in Google Chrome:
+
+### 1. Enable Chrome Built-in AI (Gemini Nano)
+1. Open Google Chrome (v128+ recommended).
+2. Navigate to:
+   ```text
+   chrome://flags/#prompt-api-for-gemini-nano-multimodal-input
+   ```
+   *(or `chrome://flags/#prompt-api-for-gemini-nano` depending on your Chrome version)*.
+3. Set the flag to **Enabled** and restart Chrome.
+4. *(Optional verification)* Open Chrome DevTools (`F12`), switch to Console, and run `await ai.languageModel.capabilities()` to ensure model availability is `readily`.
+
+> **Fallback Note:** If Chrome Gemini Nano is not available on your device, Letterlock's hybrid pipeline will gracefully fall back to its internal heuristic rule detector and notify the user with an on-device badge.
+
+---
+
+## 🚀 Local Setup & Installation
+
+### Prerequisites
+- Node.js (v18+)
+- `pnpm` (or `npm`)
+
+### 1. Clone & Install Dependencies
+```bash
+git clone https://github.com/<your-username>/Letterlock.git
+cd Letterlock/frontend
 pnpm install
 ```
 
-### 2. Configure Firebase
-
-Copy the environment example:
-
+### 2. Configure Environment Variables
+Copy the sample environment file:
 ```powershell
 Copy-Item .env.example .env
 ```
-
-Fill in the Firebase web app values in `frontend/.env`:
-
-- `VITE_FIREBASE_API_KEY`
-- `VITE_FIREBASE_AUTH_DOMAIN`
-- `VITE_FIREBASE_PROJECT_ID`
-- `VITE_FIREBASE_STORAGE_BUCKET`
-- `VITE_FIREBASE_MESSAGING_SENDER_ID`
-- `VITE_FIREBASE_APP_ID`
-- `VITE_FIREBASE_MEASUREMENT_ID` (optional)
-
-You can find these values in Firebase Console under **Project settings > Your apps > Web app**.
-
-Do not commit `frontend/.env` or any Firebase App Check debug token.
-
-### 3. Enable the Chrome on-device model
-
-Letterlock is intended to run in Chrome with Gemini Nano support.
-
-Open the following Chrome flag and set it to **Enabled**:
-
-```text
-chrome://flags/#prompt-api-for-gemini-nano-multimodal-input
+Fill in your Firebase credentials in `frontend/.env`:
+```ini
+VITE_FIREBASE_API_KEY=your_api_key
+VITE_FIREBASE_AUTH_DOMAIN=your_project.firebaseapp.com
+VITE_FIREBASE_PROJECT_ID=your_project_id
+VITE_FIREBASE_STORAGE_BUCKET=your_project.appspot.com
+VITE_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
+VITE_FIREBASE_APP_ID=your_app_id
+VITE_FIREBASE_MEASUREMENT_ID=your_measurement_id
+VITE_FIREBASE_APPCHECK_SITE_KEY=your_recaptcha_site_key
 ```
 
-The flag name may vary or become unavailable depending on the Chrome channel and version. After changing it, restart Chrome and keep at least one compatible model-supported browser profile.
+### 3. Setup Firebase App Check (Debug Token)
+1. In development mode (`pnpm dev`), open Chrome DevTools Console at `http://localhost:5173`.
+2. Look for the debug token message:
+   ```text
+   AppCheck debug token: XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX
+   ```
+3. Copy this token and register it in:
+   **Firebase Console > App Check > Apps > Manage debug tokens**.
+4. Ensure **Firebase AI Logic** is enabled in **Firebase Console > App Check > APIs**.
 
-If the on-device model is unavailable, Letterlock still runs rule-based detection and clearly marks detection as limited.
-
-### 4. Configure App Check debug mode
-
-Firebase App Check must be applied to Firebase AI Logic in:
-
-```text
-Firebase Console > App Check > APIs
-```
-
-In development builds, the app sets `FIREBASE_APPCHECK_DEBUG_TOKEN=true` before initializing App Check.
-
-Start the app:
-
-```powershell
+### 4. Run Development Server
+```bash
 pnpm dev
 ```
+Open `http://localhost:5173` in Chrome to test the application end-to-end.
 
-Open `http://localhost:5173`, open Chrome DevTools, and inspect the Console. On the first App Check initialization, look for a message containing:
+---
 
-```text
-AppCheck debug token
-```
-
-Register that token in:
-
-```text
-Firebase Console > App Check > Apps > Manage debug tokens
-```
-
-Each computer and browser environment must generate and register its own debug token. The token is specific to development and must not be committed or shared publicly.
-
-For production, register the app with a supported App Check provider, such as reCAPTCHA v3 or reCAPTCHA Enterprise, and set:
-
-```text
-VITE_FIREBASE_APPCHECK_SITE_KEY
-```
-
-Production builds must not enable or distribute App Check debug mode.
-
-### 5. Run and validate
-
-```powershell
-pnpm dev
+## 🧪 Testing & Validation
+Run unit and integration tests:
+```bash
 pnpm test
+```
+Build for production:
+```bash
 pnpm build
 ```
 
-Open `http://localhost:5173` and test a story through paste, detection, review, cloud drafting, restoration and copy.
+---
 
+## 📄 License
+This project is open-source and available under the terms of the [MIT License](LICENSE).
