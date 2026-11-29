@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   enableLocalModel,
   readLocalModelState,
+  verifyLocalModelActive,
   type LocalModelState,
 } from "../../inference/localModelStatus";
 
@@ -26,6 +27,9 @@ const SETUP_ERROR =
 const READY_BUT_NOT_AVAILABLE =
   "The download finished, but the model isn't ready yet. Wait a minute, then check again.";
 
+const MODEL_NOT_USABLE =
+  "The model is installed, but Letterlock couldn't use it yet. Click Check again, or open the step-by-step guide below.";
+
 export default function LocalModelSetupModal({
   state,
   onClose,
@@ -36,6 +40,7 @@ export default function LocalModelSetupModal({
   const [progress, setProgress] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isChecking, setIsChecking] = useState(false);
+  const [isVerifying, setIsVerifying] = useState(false);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -50,6 +55,23 @@ export default function LocalModelSetupModal({
     };
   }, [onClose]);
 
+  const confirmActive = async (): Promise<{
+    active: boolean;
+    latest: LocalModelState;
+  }> => {
+    const latest = await readLocalModelState();
+    if (latest !== "available") {
+      onStateChange(latest);
+      return { active: false, latest };
+    }
+
+    setIsVerifying(true);
+    const active = await verifyLocalModelActive();
+    setIsVerifying(false);
+    onStateChange(active ? "available" : "downloadable");
+    return { active, latest };
+  };
+
   const handleEnable = () => {
     if (phase === "downloading") return;
     setPhase("downloading");
@@ -59,12 +81,15 @@ export default function LocalModelSetupModal({
     void (async () => {
       try {
         await enableLocalModel((fraction) => setProgress(fraction));
-        const nextState = await readLocalModelState();
-        onStateChange(nextState);
-        setPhase(nextState === "available" ? "idle" : "error");
-        if (nextState !== "available") {
-          setErrorMessage(READY_BUT_NOT_AVAILABLE);
+        const { active, latest } = await confirmActive();
+        if (active) {
+          setPhase("idle");
+          return;
         }
+        setPhase("error");
+        setErrorMessage(
+          latest === "available" ? MODEL_NOT_USABLE : READY_BUT_NOT_AVAILABLE,
+        );
       } catch {
         setPhase("error");
         setErrorMessage(SETUP_ERROR);
@@ -78,8 +103,12 @@ export default function LocalModelSetupModal({
 
     void (async () => {
       try {
-        const nextState = await readLocalModelState();
-        onStateChange(nextState);
+        const { active, latest } = await confirmActive();
+        if (latest === "available" && !active) {
+          setPhase("error");
+          setErrorMessage(MODEL_NOT_USABLE);
+          return;
+        }
         setErrorMessage(null);
         setPhase("idle");
       } finally {
@@ -139,7 +168,9 @@ export default function LocalModelSetupModal({
                 </span>
               </div>
               <p className="text-xs text-[#78767d] leading-relaxed text-center">
-                Downloading the local model. Keep this tab open.
+                {isVerifying
+                  ? "Download finished. Checking the local model..."
+                  : "Downloading the local model. Keep this tab open."}
               </p>
             </div>
           ) : isOnline ? (

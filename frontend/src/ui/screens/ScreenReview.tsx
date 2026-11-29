@@ -474,6 +474,24 @@ function ScreenReview() {
               Your real details stay on this device. Click a highlight to show
               it again, or select any text to hide it.
             </p>
+            <div className="mt-2.5 flex justify-center">
+              <p className="inline-flex items-start gap-2 max-w-[640px] rounded-xl bg-[#ede8fc]/60 border border-[#e2dcf7] px-3.5 py-2 text-left text-[12px] sm:text-[13px] text-[#47445a] leading-relaxed">
+                <span
+                  aria-hidden="true"
+                  className="material-symbols-outlined text-[16px] leading-5 text-[#5b46e8] shrink-0"
+                >
+                  visibility_off
+                </span>
+                <span>
+                  <span className="font-semibold text-[#161427]">
+                    Click to hide:
+                  </span>{" "}
+                  click a dotted word or select any text. If the scan misses
+                  something &mdash; an amount like ₹60,000, an address, or a date
+                  &mdash; cover it manually the same way.
+                </span>
+              </p>
+            </div>
           </div>
 
           {/* Unified Comparison Card — one scroll container, aligned paragraph rows */}

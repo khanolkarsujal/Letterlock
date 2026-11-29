@@ -73,7 +73,7 @@ Click the pill and follow the steps in the dialog. The short version:
 
 If the easy way doesn't work, click **See step-by-step guide** in the dialog, or **See guide: how to set up the local model** under the locked story box. The guide walks through updating Chrome, flipping the two required switches, restarting, and downloading the model, with Before/After screenshots for every step. Click any screenshot to open a larger window, use the zoom controls (100%–400%) to read the details, then press `Esc` or click outside the window to close it. All screenshots ship in [`frontend/public/guide/`](frontend/public/guide/); if a file fails to load, a "Screenshot coming" placeholder appears instead.
 
-When the download finishes, the pill turns green and the story box unlocks immediately - no reload needed. Availability is checked again on page load and whenever the tab regains focus.
+When the download finishes, Letterlock runs a quick on-device check before trusting it: the pill only turns green and the story box unlocks after the model creates a session and answers a one-word prompt. No reload needed. Availability is checked again on page load and whenever the tab regains focus.
 
 To check availability from Chrome DevTools (`F12` > Console), run:
 
@@ -83,7 +83,7 @@ await LanguageModel.availability();
 
 `"available"` means it is ready to use, `"downloadable"` or `"downloading"` means it still needs to download, and `"unavailable"` means this browser or device can't run it (it needs desktop Chrome and about 22 GB of free space).
 
-> **Note:** The story area stays locked until `LanguageModel.availability()` returns `"available"`. Letterlock does not fall back to cloud detection - the local model is required to use the app.
+> **Note:** The story area stays locked until `LanguageModel.availability()` returns `"available"` and, when enabling from the dialog, the on-device check passes. Letterlock does not fall back to cloud detection - the local model is required to use the app.
 
 ---
 

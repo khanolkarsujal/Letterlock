@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   enableLocalModel,
   readLocalModelState,
+  verifyLocalModelActive,
 } from "../src/inference/localModelStatus";
 
 type ProgressListener = (event: { loaded: number }) => void;
@@ -56,6 +57,98 @@ describe("readLocalModelState", () => {
 
     await expect(readLocalModelState()).resolves.toBe("unavailable");
     expect(capabilities).not.toHaveBeenCalled();
+  });
+});
+
+describe("verifyLocalModelActive", () => {
+  it("returns false when the browser has no LanguageModel global", async () => {
+    vi.stubGlobal("LanguageModel", undefined);
+
+    await expect(verifyLocalModelActive()).resolves.toBe(false);
+  });
+
+  it("does not create a session unless the model reports available", async () => {
+    const create = vi.fn();
+    vi.stubGlobal("LanguageModel", {
+      availability: async () => "downloadable",
+      create,
+    });
+
+    await expect(verifyLocalModelActive()).resolves.toBe(false);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("returns false when availability throws", async () => {
+    vi.stubGlobal("LanguageModel", {
+      availability: async () => {
+        throw new Error("boom");
+      },
+      create: vi.fn(),
+    });
+
+    await expect(verifyLocalModelActive()).resolves.toBe(false);
+  });
+
+  it("returns false when a session cannot be created", async () => {
+    vi.stubGlobal("LanguageModel", {
+      availability: async () => "available",
+      create: vi.fn(async () => {
+        throw new Error("model busy");
+      }),
+    });
+
+    await expect(verifyLocalModelActive()).resolves.toBe(false);
+  });
+
+  it("accepts the model only after a prompt succeeds, then closes the session", async () => {
+    const destroy = vi.fn();
+    const prompt = vi.fn(async () => "ready");
+    const create = vi.fn(async () => ({ prompt, destroy }));
+
+    vi.stubGlobal("LanguageModel", {
+      availability: async () => "available",
+      create,
+    });
+
+    await expect(verifyLocalModelActive()).resolves.toBe(true);
+    expect(prompt).toHaveBeenCalledTimes(1);
+    expect(destroy).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects a session without a prompt method and still closes it", async () => {
+    const destroy = vi.fn();
+    vi.stubGlobal("LanguageModel", {
+      availability: async () => "available",
+      create: vi.fn(async () => ({ destroy })),
+    });
+
+    await expect(verifyLocalModelActive()).resolves.toBe(false);
+    expect(destroy).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects an empty prompt answer", async () => {
+    vi.stubGlobal("LanguageModel", {
+      availability: async () => "available",
+      create: vi.fn(async () => ({ prompt: async () => "   " })),
+    });
+
+    await expect(verifyLocalModelActive()).resolves.toBe(false);
+  });
+
+  it("rejects when the prompt call fails", async () => {
+    const destroy = vi.fn();
+    vi.stubGlobal("LanguageModel", {
+      availability: async () => "available",
+      create: vi.fn(async () => ({
+        prompt: async () => {
+          throw new Error("inference failed");
+        },
+        destroy,
+      })),
+    });
+
+    await expect(verifyLocalModelActive()).resolves.toBe(false);
+    expect(destroy).toHaveBeenCalledTimes(1);
   });
 });
 
