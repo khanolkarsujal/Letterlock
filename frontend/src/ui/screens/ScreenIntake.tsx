@@ -85,6 +85,11 @@ function ScreenIntake() {
     void readLocalModelState().then(setLocalModelState);
   }, []);
 
+  const handleOpenGuide = useCallback(() => {
+    setIsSetupOpen(false);
+    navigate("/guide");
+  }, [navigate]);
+
   const handleInspect = () => {
     if (isLocked || !hasStory) return;
     void detectStory(story);
@@ -265,21 +270,30 @@ function ScreenIntake() {
                 className="w-full bg-transparent border-0 focus:ring-0 px-5 pt-5 pb-3 text-[15px] text-[#161427] placeholder-[#9b96b0] focus:outline-none resize-none leading-relaxed min-h-[210px] disabled:cursor-not-allowed"
               />
               {isLocked && (
-                <button
-                  type="button"
-                  onClick={handleOpenSetup}
-                  className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 px-6 text-center bg-[#fcfbfe] cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-[20px] text-[#9b96b0]">
-                    lock
-                  </span>
-                  <span
-                    id="local-model-lock-message"
-                    className="text-sm font-medium text-[#5f5c72] leading-relaxed"
+                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 px-6 text-center bg-[#fcfbfe]">
+                  <button
+                    type="button"
+                    onClick={handleOpenSetup}
+                    className="group flex flex-col items-center gap-2 cursor-pointer"
                   >
-                    Set up the local model first to get started.
-                  </span>
-                </button>
+                    <span className="material-symbols-outlined text-[20px] text-[#9b96b0] group-hover:text-[#5b46e8] transition-colors">
+                      lock
+                    </span>
+                    <span
+                      id="local-model-lock-message"
+                      className="text-sm font-medium text-[#5f5c72] group-hover:text-[#161427] leading-relaxed transition-colors"
+                    >
+                      Set up the local model first to get started.
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleOpenGuide}
+                    className="mt-1 text-xs sm:text-[13px] font-medium text-[#5b46e8] hover:text-[#4f3bd4] underline underline-offset-4 cursor-pointer transition-colors"
+                  >
+                    See guide: how to set up the local model
+                  </button>
+                </div>
               )}
             </div>
 
@@ -358,6 +372,7 @@ function ScreenIntake() {
           state={localModelState}
           onClose={handleCloseSetup}
           onStateChange={setLocalModelState}
+          onOpenGuide={handleOpenGuide}
         />
       )}
     </div>

@@ -54,22 +54,24 @@ flowchart LR
 
 To test Letterlock with on-device AI enabled in Google Chrome:
 
-### 1. Turn on the local private model
+### 1. Set up the local private helper
 
-Letterlock runs its private detection with Chrome's built-in local model. Until the model is ready, the story box and actions stay locked. The pill in the header shows the current state:
+Letterlock hides your real details on your own computer with a small private model that runs inside Chrome. Until that model is ready, the story box and actions stay locked.
+
+The status pill in the top-right shows where you are:
 
 | Pill | Meaning |
 | --- | --- |
 | Local model online | Ready. Detection runs on your device. |
-| Set up local model | The model isn't ready yet. Click the pill to start setup. |
+| Set up local model | The model isn't ready yet. Click the pill to set it up. |
 
-The pill sits to the left of the step indicator and always opens the setup dialog when clicked. On screens narrower than 640px it shows only the status dot.
+Click the pill and follow the steps in the dialog. The short version:
 
-To set it up, click the pill and follow the steps in the dialog:
-
-1. Use Chrome on a laptop or desktop.
-2. Free up about 22 GB of free space.
+1. Use Chrome on a laptop or desktop (not a phone or tablet).
+2. Have about 22 GB of free space and normal Wi-Fi.
 3. Click **Enable local model** and wait for the download to finish. Keep the tab open while it downloads.
+
+If the easy way doesn't work, click **See step-by-step guide** in the dialog, or **See guide: how to set up the local model** under the locked story box. The guide walks through updating Chrome, flipping the two required switches, restarting, and downloading the model, with Before/After screenshots. Screenshot files live in [`frontend/public/guide/`](frontend/public/guide/); any missing file shows a "Screenshot coming" placeholder.
 
 When the download finishes, the pill turns green and the story box unlocks immediately - no reload needed. Availability is checked again on page load and whenever the tab regains focus.
 
@@ -79,17 +81,9 @@ To check availability from Chrome DevTools (`F12` > Console), run:
 await LanguageModel.availability();
 ```
 
-`"available"` means it is ready to use, `"downloadable"` or `"downloading"` means it still needs to download, and `"unavailable"` means this browser or device can't run it (needs desktop Chrome and about 22 GB free space).
+`"available"` means it is ready to use, `"downloadable"` or `"downloading"` means it still needs to download, and `"unavailable"` means this browser or device can't run it (it needs desktop Chrome and about 22 GB of free space).
 
-If the setup doesn't work:
-
-1. Update Chrome at `chrome://settings/help`.
-2. Open `chrome://flags/#optimization-guide-on-device-model` and choose **Enabled BypassPerfRequirement**.
-3. Open `chrome://flags/#prompt-api-for-gemini-nano`, choose **Enabled**, then click **Relaunch**.
-4. Check the model status at `chrome://on-device-internals`.
-5. Phones can't run it. Use a laptop or desktop with Chrome and about 22 GB free space.
-
-> **Note:** The story area stays locked until `LanguageModel.availability()` returns `"available"`. Once the model is online, everything unlocks and stays unlocked across reloads.
+> **Note:** The story area stays locked until `LanguageModel.availability()` returns `"available"`. Letterlock does not fall back to cloud detection - the local model is required to use the app.
 
 ---
 

@@ -9,6 +9,7 @@ interface LocalModelSetupModalProps {
   readonly state: LocalModelState;
   readonly onClose: () => void;
   readonly onStateChange: (state: LocalModelState) => void;
+  readonly onOpenGuide: () => void;
 }
 
 type Phase = "idle" | "downloading" | "error";
@@ -20,7 +21,7 @@ const SETUP_STEPS = [
 ] as const;
 
 const SETUP_ERROR =
-  "The local model didn't finish setting up. Check the troubleshooting steps below, then try again.";
+  "The local model didn't finish setting up. Click Check again, or open the step-by-step guide below.";
 
 const READY_BUT_NOT_AVAILABLE =
   "The download finished, but the model isn't ready yet. Wait a minute, then check again.";
@@ -29,11 +30,11 @@ export default function LocalModelSetupModal({
   state,
   onClose,
   onStateChange,
+  onOpenGuide,
 }: LocalModelSetupModalProps) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [progress, setProgress] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [showTroubleshooting, setShowTroubleshooting] = useState(false);
   const [isChecking, setIsChecking] = useState(false);
 
   useEffect(() => {
@@ -231,64 +232,14 @@ export default function LocalModelSetupModal({
             <div className="pt-3 border-t border-[#f0edf8]">
               <button
                 type="button"
-                onClick={() => setShowTroubleshooting((value) => !value)}
-                aria-expanded={showTroubleshooting}
-                className="text-xs font-medium text-[#78767d] hover:text-[#161427] flex items-center gap-1 cursor-pointer transition-colors"
+                onClick={onOpenGuide}
+                className="w-full h-11 rounded-xl border border-[#e6e2f2] bg-white hover:bg-[#f4f3f8] text-[#5f5c72] hover:text-[#161427] text-sm font-semibold transition-colors cursor-pointer inline-flex items-center justify-center gap-2"
               >
-                <span>Not working? See troubleshooting</span>
-                <span className="material-symbols-outlined text-[15px]">
-                  {showTroubleshooting ? "expand_less" : "expand_more"}
+                <span className="material-symbols-outlined text-[18px]">
+                  menu_book
                 </span>
+                See step-by-step guide
               </button>
-
-              {showTroubleshooting && (
-                <div className="mt-3 flex flex-col gap-2.5 text-xs text-[#5f5c72] leading-relaxed">
-                  <p>
-                    1. Update Chrome: open{" "}
-                    <code className="font-mono text-[11px] bg-[#f4f3f8] text-[#47445a] px-1.5 py-0.5 rounded">
-                      chrome://settings/help
-                    </code>{" "}
-                    and install any available update.
-                  </p>
-                  <p>
-                    2. Open{" "}
-                    <code className="font-mono text-[11px] bg-[#f4f3f8] text-[#47445a] px-1.5 py-0.5 rounded">
-                      chrome://flags/#optimization-guide-on-device-model
-                    </code>{" "}
-                    and choose{" "}
-                    <strong className="font-semibold text-[#161427]">
-                      Enabled BypassPerfRequirement
-                    </strong>
-                    .
-                  </p>
-                  <p>
-                    3. Open{" "}
-                    <code className="font-mono text-[11px] bg-[#f4f3f8] text-[#47445a] px-1.5 py-0.5 rounded">
-                      chrome://flags/#prompt-api-for-gemini-nano
-                    </code>
-                    , choose{" "}
-                    <strong className="font-semibold text-[#161427]">
-                      Enabled
-                    </strong>
-                    , then click{" "}
-                    <strong className="font-semibold text-[#161427]">
-                      Relaunch
-                    </strong>
-                    .
-                  </p>
-                  <p>
-                    4. Check the model status at{" "}
-                    <code className="font-mono text-[11px] bg-[#f4f3f8] text-[#47445a] px-1.5 py-0.5 rounded">
-                      chrome://on-device-internals
-                    </code>
-                    .
-                  </p>
-                  <p>
-                    5. Phones and devices with little free space can't run it.
-                    Letterlock still works in Basic privacy mode.
-                  </p>
-                </div>
-              )}
             </div>
           )}
 
