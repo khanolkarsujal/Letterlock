@@ -1,5 +1,11 @@
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Header from "../components/Header";
+import LocalModelSetupModal from "../components/LocalModelSetupModal";
+import {
+  readLocalModelState,
+  type LocalModelState,
+} from "../../inference/localModelStatus";
 import { useApp } from "../state/AppContext";
 import { exampleSalaryStory } from "../state/mockData";
 
@@ -38,16 +44,77 @@ function ScreenIntake() {
   const navigate = useNavigate();
   const hasStory = story.trim().length > 0;
 
+  const [localModelState, setLocalModelState] =
+    useState<LocalModelState | null>(null);
+  const [isSetupOpen, setIsSetupOpen] = useState(false);
+
+  const isLocalModelReady = localModelState === "available";
+  const isLocked = !isLocalModelReady;
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const refreshState = () => {
+      void readLocalModelState().then((nextState) => {
+        if (!cancelled) setLocalModelState(nextState);
+      });
+    };
+
+    refreshState();
+    window.addEventListener("focus", refreshState);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("focus", refreshState);
+    };
+  }, []);
+
+  const handleOpenSetup = useCallback(() => {
+    if (localModelState) {
+      setIsSetupOpen(true);
+      return;
+    }
+
+    void readLocalModelState().then((nextState) => {
+      setLocalModelState(nextState);
+      setIsSetupOpen(true);
+    });
+  }, [localModelState]);
+
+  const handleCloseSetup = useCallback(() => {
+    setIsSetupOpen(false);
+    void readLocalModelState().then(setLocalModelState);
+  }, []);
+
   const handleInspect = () => {
-    if (!hasStory) return;
+    if (isLocked || !hasStory) return;
     void detectStory(story);
     navigate("/scan");
   };
 
   const handleTryExample = () => {
+    if (isLocked) return;
     setStory(exampleSalaryStory);
     setDisputeType("other");
   };
+
+  const statusPill = (
+    <button
+      type="button"
+      onClick={handleOpenSetup}
+      aria-haspopup="dialog"
+      aria-label={isLocalModelReady ? "Local model online" : "Set up local model"}
+      className="inline-flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-full bg-white border border-[#e2dfec] shadow-sm text-xs font-medium text-[#5f5c72] hover:border-[#5b46e8]/40 hover:text-[#161427] transition-colors cursor-pointer select-none shrink-0"
+    >
+      <span
+        className={`w-2 h-2 rounded-full shrink-0 ${
+          isLocalModelReady ? "bg-[#22c55e]" : "bg-[#f59e0b]"
+        }`}
+      />
+      <span className="hidden sm:inline">
+        {isLocalModelReady ? "Local model online" : "Set up local model"}
+      </span>
+    </button>
+  );
 
   return (
     <div className="min-h-screen flex flex-col bg-[#faf9fe] relative overflow-hidden">
@@ -167,7 +234,7 @@ function ScreenIntake() {
         </div>
       </div>
 
-      <Header activeStep={1} minimal />
+      <Header activeStep={1} minimal statusSlot={statusPill} />
 
       <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 sm:px-6 pt-24 pb-8">
         <div className="w-full max-w-[720px] mx-auto flex flex-col items-center text-center">
@@ -185,15 +252,36 @@ function ScreenIntake() {
 
           {/* Floating Input Card */}
           <div className="w-full bg-white rounded-2xl border border-[#e6e2f2] shadow-[0_14px_44px_-12px_rgba(22,20,39,0.09)] focus-within:ring-4 focus-within:ring-[#5b46e8]/15 focus-within:border-[#5b46e8]/40 transition-all overflow-hidden text-left">
-            <textarea
-              id="story-input"
-              aria-label="Your dispute story"
-              value={story}
-              onChange={(e) => setStory(e.target.value)}
-              placeholder="Paste what happened, with real names and numbers. We'll hide them next."
-              rows={8}
-              className="w-full bg-transparent border-0 focus:ring-0 px-5 pt-5 pb-3 text-[15px] text-[#161427] placeholder-[#9b96b0] focus:outline-none resize-none leading-relaxed min-h-[210px]"
-            />
+            <div className="relative">
+              <textarea
+                id="story-input"
+                aria-label="Your dispute story"
+                aria-describedby={isLocked ? "local-model-lock-message" : undefined}
+                value={story}
+                onChange={(e) => setStory(e.target.value)}
+                placeholder="Paste what happened, with real names and numbers. We'll hide them next."
+                rows={8}
+                disabled={isLocked}
+                className="w-full bg-transparent border-0 focus:ring-0 px-5 pt-5 pb-3 text-[15px] text-[#161427] placeholder-[#9b96b0] focus:outline-none resize-none leading-relaxed min-h-[210px] disabled:cursor-not-allowed"
+              />
+              {isLocked && (
+                <button
+                  type="button"
+                  onClick={handleOpenSetup}
+                  className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 px-6 text-center bg-[#fcfbfe] cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[20px] text-[#9b96b0]">
+                    lock
+                  </span>
+                  <span
+                    id="local-model-lock-message"
+                    className="text-sm font-medium text-[#5f5c72] leading-relaxed"
+                  >
+                    Set up the local model first to get started.
+                  </span>
+                </button>
+              )}
+            </div>
 
             {/* Bottom Row Inside Card */}
             <div className="px-4 py-3 border-t border-[#f0edf8] bg-[#fcfbfe] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
@@ -210,8 +298,9 @@ function ScreenIntake() {
                       type="button"
                       role="tab"
                       aria-selected={active}
+                      disabled={isLocked}
                       onClick={() => setDisputeType(tab.id)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+                      className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
                         active
                           ? "bg-white text-[#161427] font-semibold shadow-sm"
                           : "text-[#6b6684] hover:text-[#161427]"
@@ -225,7 +314,7 @@ function ScreenIntake() {
 
               <button
                 type="button"
-                disabled={!hasStory}
+                disabled={isLocked || !hasStory}
                 onClick={handleInspect}
                 className="px-5 py-2.5 rounded-xl bg-[#5b46e8] hover:bg-[#4f3bd4] text-white font-semibold text-sm transition-all flex items-center justify-center gap-2 shadow-sm shrink-0 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-[#5b46e8]"
               >
@@ -238,11 +327,24 @@ function ScreenIntake() {
           {/* Try an example link */}
           <button
             type="button"
+            disabled={isLocked}
             onClick={handleTryExample}
-            className="mt-4 text-xs sm:text-[13px] font-medium text-[#5b46e8] hover:text-[#4f3bd4] underline underline-offset-4 cursor-pointer transition-colors"
+            className="mt-4 text-xs sm:text-[13px] font-medium text-[#5b46e8] hover:text-[#4f3bd4] underline underline-offset-4 cursor-pointer transition-colors disabled:opacity-45 disabled:cursor-not-allowed disabled:no-underline"
           >
             Try an example
           </button>
+
+          {isLocalModelReady && (
+            <p
+              role="status"
+              className="mt-3 text-xs sm:text-[13px] font-medium text-[#5b46e8] flex items-center justify-center gap-1.5"
+            >
+              <span className="material-symbols-outlined text-[15px]">
+                check_circle
+              </span>
+              Local model is online, you can use the service now.
+            </p>
+          )}
 
           {/* Single privacy line */}
           <p className="mt-2.5 text-xs text-[#78767d]">
@@ -250,6 +352,14 @@ function ScreenIntake() {
           </p>
         </div>
       </main>
+
+      {isSetupOpen && localModelState && (
+        <LocalModelSetupModal
+          state={localModelState}
+          onClose={handleCloseSetup}
+          onStateChange={setLocalModelState}
+        />
+      )}
     </div>
   );
 }

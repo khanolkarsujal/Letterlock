@@ -1,14 +1,64 @@
 import React from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { useApp } from "../state/AppContext";
+import { Link } from "react-router-dom";
 
 interface HeaderProps {
   activeStep: number;
   minimal?: boolean;
+  statusSlot?: React.ReactNode;
 }
 
-const Header: React.FC<HeaderProps> = ({ activeStep, minimal = false }) => {
-  const navigate = useNavigate();
+const Header: React.FC<HeaderProps> = ({
+  activeStep,
+  minimal = false,
+  statusSlot,
+}) => {
+  const stepNavClass = statusSlot
+    ? "flex"
+    : minimal
+      ? "hidden sm:flex"
+      : "hidden md:flex";
+
+  const stepNav = (
+    <nav
+      className={`${stepNavClass} items-center bg-[#f4f3f8] px-1.5 sm:px-2 py-1 sm:py-1.5 rounded-full border border-[#e2dfec]/60 text-[11px] sm:text-[13px] font-medium gap-0.5 sm:gap-1 text-[#5f5c72] flex-shrink-0`}
+    >
+      <Link
+        to="/"
+        className={`px-2 sm:px-3 py-1 rounded-full transition-all flex items-center gap-1 sm:gap-1.5 whitespace-nowrap ${
+          activeStep === 1
+            ? "bg-[#161427] text-white font-semibold shadow-sm"
+            : "text-[#5f5c72] hover:text-[#161427]"
+        }`}
+      >
+        {activeStep === 1 && <span className="w-1.5 h-1.5 rounded-full bg-[#5b46e8]"></span>}
+        1 Paste
+      </Link>
+      <span className="text-[#c9c5cd] font-light">›</span>
+      <Link
+        to="/review"
+        className={`px-2 sm:px-3 py-1 rounded-full transition-all flex items-center gap-1 sm:gap-1.5 whitespace-nowrap ${
+          activeStep === 2
+            ? "bg-[#161427] text-white font-semibold shadow-sm"
+            : "text-[#5f5c72] hover:text-[#161427]"
+        }`}
+      >
+        {activeStep === 2 && <span className="w-1.5 h-1.5 rounded-full bg-[#5b46e8]"></span>}
+        2 Review
+      </Link>
+      <span className="text-[#c9c5cd] font-light">›</span>
+      <Link
+        to="/letter"
+        className={`px-2 sm:px-3.5 py-1 rounded-full transition-all flex items-center gap-1 sm:gap-1.5 whitespace-nowrap ${
+          activeStep === 3
+            ? "bg-[#161427] text-white font-semibold shadow-sm"
+            : "text-[#5f5c72] hover:text-[#161427]"
+        }`}
+      >
+        {activeStep === 3 && <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full animate-pulse bg-[#5b46e8]"></span>}
+        3 Letter
+      </Link>
+    </nav>
+  );
 
   return (
     <header className="fixed top-0 left-0 w-full z-50 bg-[#faf9fe]/90 backdrop-blur-md border-b border-[#e2dfec]/60">
@@ -28,44 +78,15 @@ const Header: React.FC<HeaderProps> = ({ activeStep, minimal = false }) => {
             </span>
           )}
         </div>
-        {/* Step Navigation Indicator */}
-        <nav className={`${minimal ? "hidden sm:flex" : "hidden md:flex"} items-center bg-[#f4f3f8] px-1.5 sm:px-2 py-1 sm:py-1.5 rounded-full border border-[#e2dfec]/60 text-[11px] sm:text-[13px] font-medium gap-0.5 sm:gap-1 text-[#5f5c72] flex-shrink-0`}>
-          <Link
-            to="/"
-            className={`px-2 sm:px-3 py-1 rounded-full transition-all flex items-center gap-1 sm:gap-1.5 whitespace-nowrap ${
-              activeStep === 1
-                ? "bg-[#161427] text-white font-semibold shadow-sm"
-                : "text-[#5f5c72] hover:text-[#161427]"
-            }`}
-          >
-            {activeStep === 1 && <span className="w-1.5 h-1.5 rounded-full bg-[#5b46e8]"></span>}
-            1 Paste
-          </Link>
-          <span className="text-[#c9c5cd] font-light">›</span>
-          <Link
-            to="/review"
-            className={`px-2 sm:px-3 py-1 rounded-full transition-all flex items-center gap-1 sm:gap-1.5 whitespace-nowrap ${
-              activeStep === 2
-                ? "bg-[#161427] text-white font-semibold shadow-sm"
-                : "text-[#5f5c72] hover:text-[#161427]"
-            }`}
-          >
-            {activeStep === 2 && <span className="w-1.5 h-1.5 rounded-full bg-[#5b46e8]"></span>}
-            2 Review
-          </Link>
-          <span className="text-[#c9c5cd] font-light">›</span>
-          <Link
-            to="/letter"
-            className={`px-2 sm:px-3.5 py-1 rounded-full transition-all flex items-center gap-1 sm:gap-1.5 whitespace-nowrap ${
-              activeStep === 3
-                ? "bg-[#161427] text-white font-semibold shadow-sm"
-                : "text-[#5f5c72] hover:text-[#161427]"
-            }`}
-          >
-            {activeStep === 3 && <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full animate-pulse bg-[#5b46e8]"></span>}
-            3 Letter
-          </Link>
-        </nav>
+        {/* Right: optional status slot + step navigation */}
+        {statusSlot ? (
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+            {statusSlot}
+            {stepNav}
+          </div>
+        ) : (
+          stepNav
+        )}
         {/* Right: Privacy Shield (hidden in minimal mode) */}
         {!minimal && (
           <div className="flex items-center gap-3">

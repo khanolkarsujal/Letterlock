@@ -54,17 +54,42 @@ flowchart LR
 
 To test Letterlock with on-device AI enabled in Google Chrome:
 
-### 1. Enable Chrome Built-in AI (Gemini Nano)
-1. Open Google Chrome (v128+ recommended).
-2. Navigate to:
-   ```text
-   chrome://flags/#prompt-api-for-gemini-nano-multimodal-input
-   ```
-   *(or `chrome://flags/#prompt-api-for-gemini-nano` depending on your Chrome version)*.
-3. Set the flag to **Enabled** and restart Chrome.
-4. *(Optional verification)* Open Chrome DevTools (`F12`), switch to Console, and run `await ai.languageModel.capabilities()` to ensure model availability is `readily`.
+### 1. Turn on the local private model
 
-> **Fallback Note:** If Chrome Gemini Nano is not available on your device, Letterlock's hybrid pipeline will gracefully fall back to its internal heuristic rule detector and notify the user with an on-device badge.
+Letterlock runs its private detection with Chrome's built-in local model. Until the model is ready, the story box and actions stay locked. The pill in the header shows the current state:
+
+| Pill | Meaning |
+| --- | --- |
+| Local model online | Ready. Detection runs on your device. |
+| Set up local model | The model isn't ready yet. Click the pill to start setup. |
+
+The pill sits to the left of the step indicator and always opens the setup dialog when clicked. On screens narrower than 640px it shows only the status dot.
+
+To set it up, click the pill and follow the steps in the dialog:
+
+1. Use Chrome on a laptop or desktop.
+2. Free up about 22 GB of free space.
+3. Click **Enable local model** and wait for the download to finish. Keep the tab open while it downloads.
+
+When the download finishes, the pill turns green and the story box unlocks immediately - no reload needed. Availability is checked again on page load and whenever the tab regains focus.
+
+To check availability from Chrome DevTools (`F12` > Console), run:
+
+```js
+await LanguageModel.availability();
+```
+
+`"available"` means it is ready to use, `"downloadable"` or `"downloading"` means it still needs to download, and `"unavailable"` means this browser or device can't run it (needs desktop Chrome and about 22 GB free space).
+
+If the setup doesn't work:
+
+1. Update Chrome at `chrome://settings/help`.
+2. Open `chrome://flags/#optimization-guide-on-device-model` and choose **Enabled BypassPerfRequirement**.
+3. Open `chrome://flags/#prompt-api-for-gemini-nano`, choose **Enabled**, then click **Relaunch**.
+4. Check the model status at `chrome://on-device-internals`.
+5. Phones can't run it. Use a laptop or desktop with Chrome and about 22 GB free space.
+
+> **Note:** The story area stays locked until `LanguageModel.availability()` returns `"available"`. Once the model is online, everything unlocks and stays unlocked across reloads.
 
 ---
 
