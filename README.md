@@ -11,7 +11,7 @@
 
 ## 🔗 Quick Links
 - **Demo Video (YouTube):** *[Add your YouTube Demo Link Here]*
-- **Live Demo:** *[Add your Hosted Demo Link Here]*
+- **Live Demo:** https://letterlock-fc6f1.firebaseapp.com/
 - **Devpost Submission:** [Google Firebase #BuildHybridAI Hackathon](https://firebasehybridaihackathon.devpost.com/)
 
 ---
