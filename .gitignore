@@ -2,6 +2,7 @@ node_modules/
 dist/
 .env
 .env.local
+.firebase/
 *.metadata.json
 GEMINI.md
 AGENTS.md

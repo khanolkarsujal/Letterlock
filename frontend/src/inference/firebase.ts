@@ -4,7 +4,7 @@ import { getAI, GoogleAIBackend, type AI } from "firebase/ai";
 import {
   CustomProvider,
   initializeAppCheck,
-  ReCaptchaV3Provider,
+  ReCaptchaEnterpriseProvider,
   type AppCheck,
 } from "firebase/app-check";
 import { env, missingEnvVars } from "../config/env";
@@ -62,7 +62,7 @@ export function getFirebaseAi(): AI {
       }
 
       appCheck = initializeAppCheck(firebaseApp, {
-        provider: new ReCaptchaV3Provider(siteKey),
+        provider: new ReCaptchaEnterpriseProvider(siteKey),
         isTokenAutoRefreshEnabled: true,
       });
     }
