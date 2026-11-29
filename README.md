@@ -71,7 +71,7 @@ Click the pill and follow the steps in the dialog. The short version:
 2. Have about 22 GB of free space and normal Wi-Fi.
 3. Click **Enable local model** and wait for the download to finish. Keep the tab open while it downloads.
 
-If the easy way doesn't work, click **See step-by-step guide** in the dialog, or **See guide: how to set up the local model** under the locked story box. The guide walks through updating Chrome, flipping the two required switches, restarting, and downloading the model, with Before/After screenshots. Screenshot files live in [`frontend/public/guide/`](frontend/public/guide/); any missing file shows a "Screenshot coming" placeholder.
+If the easy way doesn't work, click **See step-by-step guide** in the dialog, or **See guide: how to set up the local model** under the locked story box. The guide walks through updating Chrome, flipping the two required switches, restarting, and downloading the model, with Before/After screenshots for every step. Click any screenshot to open a larger window, use the zoom controls (100%–400%) to read the details, then press `Esc` or click outside the window to close it. All screenshots ship in [`frontend/public/guide/`](frontend/public/guide/); if a file fails to load, a "Screenshot coming" placeholder appears instead.
 
 When the download finishes, the pill turns green and the story box unlocks immediately - no reload needed. Availability is checked again on page load and whenever the tab regains focus.
 
