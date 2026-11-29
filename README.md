@@ -10,7 +10,7 @@
 ---
 
 ## 🔗 Quick Links
-- **Demo Video (YouTube):** *[Add your YouTube Demo Link Here]*
+- **Demo Video (YouTube):** *https://youtu.be/RBO-uNeEvwI*
 - **Live Demo:** https://letterlock-fc6f1.firebaseapp.com/
 - **Devpost Submission:** [Google Firebase #BuildHybridAI Hackathon](https://firebasehybridaihackathon.devpost.com/)
 
