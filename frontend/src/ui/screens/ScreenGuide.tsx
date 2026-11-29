@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import Header from "../components/Header";
 import {
@@ -57,6 +58,173 @@ function CopyAddress({ value }: { readonly value: string }) {
   );
 }
 
+const ZOOM_LEVELS = [1, 1.5, 2, 3, 4] as const;
+
+function ImageViewer({
+  name,
+  label,
+  onClose,
+}: {
+  readonly name: string;
+  readonly label: string;
+  readonly onClose: () => void;
+}) {
+  const [zoomIndex, setZoomIndex] = useState(0);
+  const zoom = ZOOM_LEVELS[zoomIndex];
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const imageRef = useRef<HTMLImageElement>(null);
+  const [fitSize, setFitSize] = useState<{
+    width: number;
+    height: number;
+  } | null>(null);
+
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    const image = imageRef.current;
+    if (!scroller || !image) return;
+
+    const measure = () => {
+      const { naturalWidth, naturalHeight } = image;
+      if (
+        !scroller.clientWidth ||
+        !scroller.clientHeight ||
+        !naturalWidth ||
+        !naturalHeight
+      )
+        return;
+      const scale = Math.min(
+        scroller.clientWidth / naturalWidth,
+        scroller.clientHeight / naturalHeight,
+      );
+      setFitSize({
+        width: naturalWidth * scale,
+        height: naturalHeight * scale,
+      });
+    };
+
+    measure();
+    image.addEventListener("load", measure);
+    const observer = new ResizeObserver(measure);
+    observer.observe(scroller);
+    return () => {
+      image.removeEventListener("load", measure);
+      observer.disconnect();
+    };
+  }, [name]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [onClose]);
+
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Enlarged screenshot: ${label}`}
+      onClick={onClose}
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-[#161427]/80 backdrop-blur-sm p-3 sm:p-6"
+    >
+      <div
+        onClick={(event) => event.stopPropagation()}
+        className="w-full max-w-5xl h-[80vh] max-h-[780px] flex flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#161427] shadow-2xl"
+      >
+        <div className="flex items-center justify-between gap-3 px-3 sm:px-4 py-2.5 text-white border-b border-white/10">
+          <span className="min-w-0 truncate text-sm font-semibold">
+            {label} screenshot
+          </span>
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() =>
+                setZoomIndex((index) => Math.max(0, index - 1))
+              }
+              disabled={zoomIndex === 0}
+              aria-label="Zoom out"
+              className="w-9 h-9 rounded-full flex items-center justify-center border border-white/20 bg-white/10 hover:bg-white/20 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <span className="material-symbols-outlined text-[18px]">
+                zoom_out
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setZoomIndex(0)}
+              aria-label="Reset zoom"
+              title="Reset zoom"
+              className="min-w-[3.25rem] h-9 px-2 rounded-full border border-white/20 bg-white/10 hover:bg-white/20 text-xs font-semibold tabular-nums transition-colors cursor-pointer"
+            >
+              {Math.round(zoom * 100)}%
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setZoomIndex((index) =>
+                  Math.min(ZOOM_LEVELS.length - 1, index + 1),
+                )
+              }
+              disabled={zoomIndex === ZOOM_LEVELS.length - 1}
+              aria-label="Zoom in"
+              className="w-9 h-9 rounded-full flex items-center justify-center border border-white/20 bg-white/10 hover:bg-white/20 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <span className="material-symbols-outlined text-[18px]">
+                zoom_in
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close enlarged screenshot"
+              autoFocus
+              className="w-9 h-9 rounded-full flex items-center justify-center bg-white text-[#161427] hover:bg-[#f4f3f8] transition-colors cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[18px]">
+                close
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <div
+          ref={scrollerRef}
+          className="flex-1 min-h-0 overflow-auto bg-[#faf9fe] flex"
+        >
+          <div
+            className="m-auto shrink-0"
+            style={{
+              width: fitSize ? fitSize.width * zoom : "100%",
+              height: fitSize ? fitSize.height * zoom : "100%",
+              visibility: fitSize ? "visible" : "hidden",
+            }}
+          >
+            <img
+              ref={imageRef}
+              src={`/guide/${name}.png`}
+              alt={`Enlarged screenshot: ${label}`}
+              draggable={false}
+              className="block w-full h-full select-none"
+            />
+          </div>
+        </div>
+
+        <p className="text-center text-[11px] text-white/70 px-3 py-2 border-t border-white/10">
+          Use the zoom buttons to read the details. Press Esc or click outside
+          to close.
+        </p>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 function GuideImage({
   name,
   label,
@@ -65,9 +233,10 @@ function GuideImage({
   readonly label: string;
 }) {
   const [missing, setMissing] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <figure className="flex flex-col gap-1.5 min-w-0">
+    <figure className="flex flex-col gap-1.5 min-w-0 h-full">
       {missing ? (
         <div className="aspect-[16/10] rounded-xl border border-dashed border-[#d9d3ea] bg-[#faf9fe] flex flex-col items-center justify-center gap-1.5 px-4 text-center">
           <span className="material-symbols-outlined text-[20px] text-[#b3aec6]">
@@ -78,7 +247,12 @@ function GuideImage({
           </span>
         </div>
       ) : (
-        <div className="rounded-xl border border-[#e6e2f2] bg-[#f4f3f8] overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setIsOpen(true)}
+          aria-label={`Enlarge screenshot: ${label}`}
+          className="group relative block w-full rounded-xl border border-[#e6e2f2] bg-[#f4f3f8] overflow-hidden cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5b46e8] focus-visible:ring-offset-2"
+        >
           <img
             src={`/guide/${name}.png`}
             alt={`Screenshot: ${label}`}
@@ -86,11 +260,26 @@ function GuideImage({
             onError={() => setMissing(true)}
             className="block w-full h-auto"
           />
-        </div>
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute right-2 top-2 w-7 h-7 rounded-full bg-white/90 border border-[#e6e2f2] shadow-sm flex items-center justify-center text-[#5f5c72]"
+          >
+            <span className="material-symbols-outlined text-[16px]">
+              zoom_in
+            </span>
+          </span>
+        </button>
       )}
-      <figcaption className="text-[11px] font-semibold uppercase tracking-wider text-[#9b96b0] text-center">
+      <figcaption className="mt-auto text-[11px] font-semibold uppercase tracking-wider text-[#9b96b0] text-center">
         {label}
       </figcaption>
+      {isOpen && (
+        <ImageViewer
+          name={name}
+          label={label}
+          onClose={() => setIsOpen(false)}
+        />
+      )}
     </figure>
   );
 }
